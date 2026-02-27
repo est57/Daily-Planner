@@ -11,20 +11,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:daily_planner/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Daily Planner App loads and displays home screen',
+      (WidgetTester tester) async {
+    // Initialize services as done in main()
+    await storageService.init();
+    await notificationService.init();
+    
+    // Pump the app widget
+    await tester.pumpWidget(const DailyPlannerApp());
+    
+    // Wait a bit for the UI to render
+    await tester.pump(const Duration(seconds: 1));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // Verify that the app loads and displays the Daily Planner UI
+    expect(find.text('Today'), findsWidgets); // Bottom nav label
+    expect(find.text('Overview'), findsWidgets); // Analytics screen title
   });
 }
+

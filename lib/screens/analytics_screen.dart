@@ -10,197 +10,233 @@ class AnalyticsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final weekly = storage.getWeeklyCompletionData();
-    final categories = storage.getCategoryBreakdown();
-    final total = storage.getAllTasks().length;
-    final completed = storage.getAllTasks().where((t) => t.isCompleted).length;
-
-    final days = weekly.keys.toList();
-    final maxY = weekly.values.fold(0, (a, b) => a > b ? a : b).toDouble();
-
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 40),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Overview',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.textPrimary,
-                  letterSpacing: -0.8,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Your productivity at a glance',
-                style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
-              ),
-              const SizedBox(height: 24),
+        child: ValueListenableBuilder(
+          valueListenable: storage.listenable,
+          builder: (context, box, _) {
+            final weekly = storage.getWeeklyCompletionData();
+            final categories = storage.getCategoryBreakdown();
+            final total = storage.getAllTasks().length;
+            final completed =
+                storage.getAllTasks().where((t) => t.isCompleted).length;
 
-              // Summary cards
-              Row(
-                children: [
-                  _summaryCard('Total Tasks', total.toString(),
-                      HugeIcons.strokeRoundedTask01, AppTheme.accent),
-                  const SizedBox(width: 12),
-                  _summaryCard(
-                      'Completed',
-                      completed.toString(),
-                      HugeIcons.strokeRoundedCheckmarkCircle02,
-                      AppTheme.success),
-                  const SizedBox(width: 12),
-                  _summaryCard(
-                    'Pending',
-                    (total - completed).toString(),
-                    HugeIcons.strokeRoundedClock01,
-                    AppTheme.warning,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 28),
+            final days = weekly.keys.toList();
+            final maxY =
+                weekly.values.fold(0, (a, b) => a > b ? a : b).toDouble();
 
-              // Weekly bar chart
-              _sectionTitle('Tasks Completed This Week'),
-              const SizedBox(height: 16),
-              Container(
-                height: 200,
-                padding: const EdgeInsets.fromLTRB(8, 12, 12, 8),
-                decoration: BoxDecoration(
-                  color: AppTheme.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.divider),
-                ),
-                child: weekly.isEmpty
-                    ? const Center(
-                        child: Text('No data yet',
-                            style: TextStyle(color: AppTheme.textSecondary)))
-                    : BarChart(
-                        BarChartData(
-                          maxY: (maxY + 1).clamp(3, double.infinity),
-                          gridData: FlGridData(
-                            show: true,
-                            drawVerticalLine: false,
-                            getDrawingHorizontalLine: (v) => const FlLine(
-                              color: AppTheme.divider,
-                              strokeWidth: 1,
-                            ),
-                          ),
-                          borderData: FlBorderData(show: false),
-                          titlesData: FlTitlesData(
-                            leftTitles: const AxisTitles(
-                                sideTitles: SideTitles(
-                                    showTitles: true,
-                                    reservedSize: 28,
-                                    IconDataerval: 1)),
-                            bottomTitles: AxisTitles(
-                              sideTitles: SideTitles(
-                                showTitles: true,
-                                getTitlesWidget: (val, meta) {
-                                  final idx = val.toInt();
-                                  if (idx < 0 || idx >= days.length) {
-                                    return const SizedBox();
-                                  }
-                                  return Padding(
-                                    padding: const EdgeInsets.only(top: 6),
-                                    child: Text(
-                                      days[idx],
-                                      style: const TextStyle(
-                                          fontSize: 10,
-                                          color: AppTheme.textSecondary),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                            topTitles: const AxisTitles(
-                                sideTitles: SideTitles(showTitles: false)),
-                            rightTitles: const AxisTitles(
-                                sideTitles: SideTitles(showTitles: false)),
-                          ),
-                          barGroups: List.generate(days.length, (i) {
-                            final count = weekly[days[i]]?.toDouble() ?? 0;
-                            return BarChartGroupData(
-                              x: i,
-                              barRods: [
-                                BarChartRodData(
-                                  toY: count,
-                                  color: AppTheme.accent,
-                                  width: 22,
-                                  borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(6),
-                                  ),
-                                  backDrawRodData: BackgroundBarChartRodData(
-                                    show: true,
-                                    toY: (maxY + 1).clamp(3, double.infinity),
-                                    color: AppTheme.divider.withValues(alpha:(0.4),
-                                  ),
-                                ),
-                              ],
-                            );
-                          }),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Pinned header
+                Container(
+                  color: AppTheme.bg,
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const [
+                      Text(
+                        'Overview',
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
+                          letterSpacing: -0.8,
                         ),
                       ),
-              ),
-              const SizedBox(height: 28),
-
-              // Category pie chart
-              _sectionTitle('Tasks by Category'),
-              const SizedBox(height: 16),
-              if (categories.isEmpty)
-                Container(
-                  height: 120,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppTheme.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppTheme.divider),
-                  ),
-                  child: const Text('No tasks yet',
-                      style: TextStyle(color: AppTheme.textSecondary)),
-                )
-              else
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: AppTheme.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppTheme.divider),
-                  ),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        height: 160,
-                        width: 160,
-                        child: PieChart(
-                          PieChartData(
-                            sectionsSpace: 2,
-                            centerSpaceRadius: 40,
-                            sections: _pieSections(categories),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 20),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: _pieLegend(categories),
-                        ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Your productivity at a glance',
+                        style: TextStyle(
+                            fontSize: 13, color: AppTheme.textSecondary),
                       ),
                     ],
                   ),
                 ),
-            ],
-          ),
+                // Scrollable body
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            _summaryCard('Total Tasks', total.toString(),
+                                HugeIcons.strokeRoundedTask01, AppTheme.accent),
+                            const SizedBox(width: 12),
+                            _summaryCard(
+                                'Completed',
+                                completed.toString(),
+                                HugeIcons.strokeRoundedCheckmarkCircle02,
+                                AppTheme.success),
+                            const SizedBox(width: 12),
+                            _summaryCard(
+                              'Pending',
+                              (total - completed).toString(),
+                              HugeIcons.strokeRoundedClock01,
+                              AppTheme.warning,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 28),
+
+                        // Weekly bar chart
+                        _sectionTitle('Tasks Completed This Week'),
+                        const SizedBox(height: 16),
+                        Container(
+                          height: 200,
+                          padding: const EdgeInsets.fromLTRB(8, 12, 12, 8),
+                          decoration: BoxDecoration(
+                            color: AppTheme.surface,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: AppTheme.divider),
+                          ),
+                          child: weekly.isEmpty
+                              ? const Center(
+                                  child: Text('No data yet',
+                                      style: TextStyle(
+                                          color: AppTheme.textSecondary)))
+                              : BarChart(
+                                  BarChartData(
+                                    maxY: (maxY + 1).clamp(3, double.infinity),
+                                    gridData: FlGridData(
+                                      show: true,
+                                      drawVerticalLine: false,
+                                      getDrawingHorizontalLine: (v) =>
+                                          const FlLine(
+                                        color: AppTheme.divider,
+                                        strokeWidth: 1,
+                                      ),
+                                    ),
+                                    borderData: FlBorderData(show: false),
+                                    titlesData: FlTitlesData(
+                                      leftTitles: const AxisTitles(
+                                          sideTitles: SideTitles(
+                                              showTitles: true,
+                                              reservedSize: 28,
+                                              interval: 1)),
+                                      bottomTitles: AxisTitles(
+                                        sideTitles: SideTitles(
+                                          showTitles: true,
+                                          getTitlesWidget: (val, meta) {
+                                            final idx = val.toInt();
+                                            if (idx < 0 || idx >= days.length) {
+                                              return const SizedBox();
+                                            }
+                                            return Padding(
+                                              padding:
+                                                  const EdgeInsets.only(top: 6),
+                                              child: Text(
+                                                days[idx],
+                                                style: const TextStyle(
+                                                    fontSize: 10,
+                                                    color:
+                                                        AppTheme.textSecondary),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                      topTitles: const AxisTitles(
+                                          sideTitles:
+                                              SideTitles(showTitles: false)),
+                                      rightTitles: const AxisTitles(
+                                          sideTitles:
+                                              SideTitles(showTitles: false)),
+                                    ),
+                                    barGroups: List.generate(days.length, (i) {
+                                      final count =
+                                          weekly[days[i]]?.toDouble() ?? 0;
+                                      return BarChartGroupData(
+                                        x: i,
+                                        barRods: [
+                                          BarChartRodData(
+                                            toY: count,
+                                            color: AppTheme.accent,
+                                            width: 22,
+                                            borderRadius:
+                                                const BorderRadius.vertical(
+                                              top: Radius.circular(6),
+                                            ),
+                                            backDrawRodData:
+                                                BackgroundBarChartRodData(
+                                              show: true,
+                                              toY: (maxY + 1)
+                                                  .clamp(3, double.infinity),
+                                              color: AppTheme.divider
+                                                  .withValues(alpha: 0.4),
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    }),
+                                  ),
+                                ),
+                        ),
+                        const SizedBox(height: 28),
+
+                        // Category pie chart
+                        _sectionTitle('Tasks by Category'),
+                        const SizedBox(height: 16),
+                        if (categories.isEmpty)
+                          Container(
+                            height: 120,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: AppTheme.surface,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: AppTheme.divider),
+                            ),
+                            child: const Text('No tasks yet',
+                                style:
+                                    TextStyle(color: AppTheme.textSecondary)),
+                          )
+                        else
+                          Container(
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color: AppTheme.surface,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: AppTheme.divider),
+                            ),
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  height: 160,
+                                  width: 160,
+                                  child: PieChart(
+                                    PieChartData(
+                                      sectionsSpace: 2,
+                                      centerSpaceRadius: 40,
+                                      sections: _pieSections(categories),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 20),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: _pieLegend(categories),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
-  final _pieColors = [
+  final _pieColors = const [
     AppTheme.accent,
     AppTheme.success,
     AppTheme.warning,
@@ -209,7 +245,7 @@ class AnalyticsScreen extends StatelessWidget {
     Color(0xFF38BDF8),
   ];
 
-  List<PieChartSectionData> _pieSections(Map<String, IconData> cats) {
+  List<PieChartSectionData> _pieSections(Map<String, int> cats) {
     final keys = cats.keys.toList();
     final total = cats.values.fold(0, (a, b) => a + b);
     return List.generate(keys.length, (i) {
@@ -228,7 +264,7 @@ class AnalyticsScreen extends StatelessWidget {
     });
   }
 
-  List<Widget> _pieLegend(Map<String, IconData> cats) {
+  List<Widget> _pieLegend(Map<String, int> cats) {
     final keys = cats.keys.toList();
     return List.generate(keys.length, (i) {
       return Padding(
@@ -265,7 +301,7 @@ class AnalyticsScreen extends StatelessWidget {
     });
   }
 
-  Widget _summaryCard(String label, String value, IconData icon, Color color) {
+  Widget _summaryCard(String label, String value, dynamic icon, Color color) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(14),
@@ -280,7 +316,7 @@ class AnalyticsScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: color.withValues(alpha:(0.1),
+                color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: HugeIcon(icon: icon, size: 16, color: color),

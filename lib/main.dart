@@ -68,33 +68,37 @@ class _MainShellState extends State<MainShell> {
           selectedIndex: _index,
           onDestinationSelected: (i) => setState(() => _index = i),
           backgroundColor: AppTheme.surface,
-          indicatorColor: AppTheme.accent.withOpacity(0.12),
+          indicatorColor: AppTheme.accent.withValues(alpha: 0.12),
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           destinations: [
             NavigationDestination(
-              icon: HugeIcon(
+              icon: RepaintBoundary(
+                  child: HugeIcon(
                 icon: HugeIcons.strokeRoundedHome09,
                 size: 22,
                 color: AppTheme.textSecondary,
-              ),
-              selectedIcon: HugeIcon(
+              )),
+              selectedIcon: RepaintBoundary(
+                  child: HugeIcon(
                 icon: HugeIcons.strokeRoundedHome09,
                 size: 22,
                 color: AppTheme.accent,
-              ),
-              label: 'Today',
+              )),
+              label: 'Home',
             ),
             NavigationDestination(
-              icon: HugeIcon(
+              icon: RepaintBoundary(
+                  child: HugeIcon(
                 icon: HugeIcons.strokeRoundedAnalytics01,
                 size: 22,
                 color: AppTheme.textSecondary,
-              ),
-              selectedIcon: HugeIcon(
+              )),
+              selectedIcon: RepaintBoundary(
+                  child: HugeIcon(
                 icon: HugeIcons.strokeRoundedAnalytics01,
                 size: 22,
                 color: AppTheme.accent,
-              ),
+              )),
               label: 'Overview',
             ),
           ],

@@ -15,7 +15,7 @@ class NotificationService {
     tz.initializeTimeZones();
 
     const androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('ic_notification');
     const iosSettings = DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: true,
@@ -30,10 +30,17 @@ class NotificationService {
     await _plugin.initialize(settings);
   }
 
+  Future<void> requestPermissions() async {
+    final androidImplementation = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    await androidImplementation?.requestNotificationsPermission();
+    await androidImplementation?.requestExactAlarmsPermission();
+  }
+
   Future<void> scheduleTaskReminder(Task task) async {
     if (task.dueDate == null) return;
 
-    final scheduledTime = task.dueDate!.subtract(const Duration(minutes: 30));
+    final scheduledTime = task.dueDate!;
     if (scheduledTime.isBefore(DateTime.now())) return;
 
     final tzTime = tz.TZDateTime.from(scheduledTime, tz.local);
@@ -41,7 +48,7 @@ class NotificationService {
     await _plugin.zonedSchedule(
       task.id.hashCode,
       'Task Reminder',
-      '${task.title} is due in 30 minutes',
+      '${task.title} is starting now!',
       tzTime,
       const NotificationDetails(
         android: AndroidNotificationDetails(
@@ -50,6 +57,7 @@ class NotificationService {
           channelDescription: 'Reminders for upcoming tasks',
           importance: Importance.high,
           priority: Priority.high,
+          icon: 'ic_notification',
         ),
         iOS: DarwinNotificationDetails(),
       ),
@@ -74,6 +82,7 @@ class NotificationService {
           'General',
           channelDescription: 'General notifications',
           importance: Importance.defaultImportance,
+          icon: 'ic_notification',
         ),
         iOS: DarwinNotificationDetails(),
       ),

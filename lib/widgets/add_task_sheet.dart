@@ -139,22 +139,29 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
             ),
             const SizedBox(height: 20),
             // Title
-            TextFormField(
-              controller: _titleCtrl,
-              autofocus: true,
-              decoration: const InputDecoration(labelText: 'Task title'),
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? 'Please enter a title' : null,
-              style: const TextStyle(fontSize: 15, color: AppTheme.textPrimary),
+            RepaintBoundary(
+              child: TextFormField(
+                controller: _titleCtrl,
+                autofocus: false,
+                decoration: const InputDecoration(labelText: 'Task title'),
+                validator: (v) => v == null || v.trim().isEmpty
+                    ? 'Please enter a title'
+                    : null,
+                style:
+                    const TextStyle(fontSize: 15, color: AppTheme.textPrimary),
+              ),
             ),
             const SizedBox(height: 12),
             // Description
-            TextFormField(
-              controller: _descCtrl,
-              decoration:
-                  const InputDecoration(labelText: 'Description (optional)'),
-              maxLines: 2,
-              style: const TextStyle(fontSize: 14, color: AppTheme.textPrimary),
+            RepaintBoundary(
+              child: TextFormField(
+                controller: _descCtrl,
+                decoration:
+                    const InputDecoration(labelText: 'Description (optional)'),
+                maxLines: 2,
+                style:
+                    const TextStyle(fontSize: 14, color: AppTheme.textPrimary),
+              ),
             ),
             const SizedBox(height: 16),
             // Priority
@@ -270,7 +277,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
                         horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
                       color: _hasReminder
-                          ? AppTheme.warning.withOpacity(0.1)
+                          ? AppTheme.warning.withValues(alpha: 0.1)
                           : AppTheme.surface,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
@@ -304,11 +311,14 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
               ],
             ),
             const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _save,
-                child: Text(widget.task == null ? 'Add Task' : 'Save Changes'),
+            RepaintBoundary(
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _save,
+                  child:
+                      Text(widget.task == null ? 'Add Task' : 'Save Changes'),
+                ),
               ),
             ),
           ],
@@ -326,7 +336,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: selected ? color.withOpacity(0.15) : AppTheme.bg,
+            color: selected ? color.withValues(alpha: 0.15) : AppTheme.bg,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: selected ? color : AppTheme.divider,

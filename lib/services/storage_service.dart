@@ -1,7 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/task.dart';
 
 class StorageService {
+  static final StorageService _instance = StorageService._internal();
+  factory StorageService() => _instance;
+  StorageService._internal();
+
   static const String _tasksBoxName = 'tasks';
   late Box<Task> _tasksBox;
 
@@ -10,6 +15,8 @@ class StorageService {
     Hive.registerAdapter(TaskAdapter());
     _tasksBox = await Hive.openBox<Task>(_tasksBoxName);
   }
+
+  ValueListenable<Box<Task>> get listenable => _tasksBox.listenable();
 
   // --- Tasks ---
   List<Task> getAllTasks() => _tasksBox.values.toList();

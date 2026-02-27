@@ -28,13 +28,32 @@ class TaskCard extends StatelessWidget {
           motion: const DrawerMotion(),
           extentRatio: 0.25,
           children: [
-            SlidableAction(
+            CustomSlidableAction(
               onPressed: (_) => onDelete(),
               backgroundColor: AppTheme.danger,
               foregroundColor: Colors.white,
-              icon: HugeIcons.strokeRoundedDelete02,
-              label: 'Delete',
               borderRadius: BorderRadius.circular(16),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  HugeIcon(
+                      icon: HugeIcons.strokeRoundedDelete02,
+                      color: Colors.white,
+                      size: 24),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Delete',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.normal,
+                    ),
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.visible,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -44,20 +63,21 @@ class TaskCard extends StatelessWidget {
             duration: const Duration(milliseconds: 200),
             decoration: BoxDecoration(
               color: task.isCompleted
-                  ? AppTheme.divider.withOpacity(0.5)
+                  ? AppTheme.divider.withValues(alpha: 0.5)
                   : AppTheme.surface,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: task.isCompleted
                     ? AppTheme.divider
-                    : AppTheme.priorityColor(task.priority).withOpacity(0.3),
+                    : AppTheme.priorityColor(task.priority)
+                        .withValues(alpha: 0.3),
                 width: 1,
               ),
               boxShadow: task.isCompleted
                   ? []
                   : [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.04),
+                        color: Colors.black.withValues(alpha: 0.04),
                         blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),
@@ -95,7 +115,7 @@ class TaskCard extends StatelessWidget {
                         border: Border.all(
                           color: task.isCompleted
                               ? AppTheme.success
-                              : AppTheme.textSecondary.withOpacity(0.4),
+                              : AppTheme.textSecondary.withValues(alpha: 0.4),
                           width: 1.5,
                         ),
                         borderRadius: BorderRadius.circular(6),
@@ -143,15 +163,16 @@ class TaskCard extends StatelessWidget {
                           ),
                         ],
                         const SizedBox(height: 8),
-                        Row(
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
                           children: [
                             _chip(
                               task.category,
-                              AppTheme.accent.withOpacity(0.1),
+                              AppTheme.accent.withValues(alpha: 0.1),
                               AppTheme.accent,
                             ),
-                            if (task.dueDate != null) ...[
-                              const SizedBox(width: 6),
+                            if (task.dueDate != null)
                               _chip(
                                 DateFormat('MMM d, h:mm a')
                                     .format(task.dueDate!),
@@ -159,16 +180,13 @@ class TaskCard extends StatelessWidget {
                                 AppTheme.textSecondary,
                                 hugeIcon: HugeIcons.strokeRoundedClock01,
                               ),
-                            ],
-                            if (task.hasReminder) ...[
-                              const SizedBox(width: 6),
+                            if (task.hasReminder)
                               _chip(
                                 'Reminder',
-                                AppTheme.warning.withOpacity(0.1),
+                                AppTheme.warning.withValues(alpha: 0.1),
                                 AppTheme.warning,
                                 hugeIcon: HugeIcons.strokeRoundedNotification02,
                               ),
-                            ],
                           ],
                         ),
                       ],
@@ -183,7 +201,7 @@ class TaskCard extends StatelessWidget {
     );
   }
 
-  Widget _chip(String label, Color bg, Color fg, {IconData? hugeIcon}) {
+  Widget _chip(String label, Color bg, Color fg, {dynamic hugeIcon}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(

@@ -8,6 +8,7 @@ import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/task_card.dart';
 import '../widgets/add_task_sheet.dart';
+import '../main.dart' show storageService, notificationService;
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -17,20 +18,21 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _storage = StorageService();
-  final _notifications = NotificationService();
-  List<Task> _tasks = [];
+  late List<Task> _tasks = [];
   String _filter = 'All';
 
   @override
   void initState() {
     super.initState();
     _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      notificationService.requestPermissions();
+    });
   }
 
   void _load() {
     setState(() {
-      _tasks = _storage.getTasksByDate(DateTime.now())
+      _tasks = storageService.getTasksByDate(DateTime.now())
         ..sort((a, b) {
           if (a.isCompleted != b.isCompleted) {
             return a.isCompleted ? 1 : -1;
@@ -50,13 +52,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _toggleTask(Task task) async {
     final updated = task.copyWith(isCompleted: !task.isCompleted);
-    await _storage.updateTask(updated);
+    await storageService.updateTask(updated);
     _load();
   }
 
   Future<void> _deleteTask(Task task) async {
-    await _notifications.cancelTaskReminder(task.id);
-    await _storage.deleteTask(task.id);
+    await notificationService.cancelTaskReminder(task.id);
+    await storageService.deleteTask(task.id);
     _load();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -70,7 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Undo',
             textColor: AppTheme.accentLight,
             onPressed: () async {
-              await _storage.saveTask(task);
+              await storageService.saveTask(task);
               _load();
             },
           ),
@@ -90,8 +92,8 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (_) => AddTaskSheet(
         task: task,
         onSave: (t) async {
-          await _storage.saveTask(t);
-          if (t.hasReminder) await _notifications.scheduleTaskReminder(t);
+          await storageService.saveTask(t);
+          if (t.hasReminder) await notificationService.scheduleTaskReminder(t);
           _load();
         },
       ),
@@ -107,170 +109,159 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            // Header
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
+        child: Column(
+          children: [
+            // ── Fixed header ──────────────────────────────────
+            Container(
+              color: AppTheme.bg,
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          DateFormat('EEEE').format(now),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppTheme.textSecondary,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        Text(
+                          DateFormat('MMMM d').format(now),
+                          style: const TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.textPrimary,
+                            letterSpacing: -0.8,
+                            height: 1.1,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          total == 0
+                              ? 'No tasks today'
+                              : '$done of $total tasks completed',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  CircularPercentIndicator(
+                    radius: 36,
+                    lineWidth: 5,
+                    percent: percent,
+                    center: Text(
+                      '${(percent * 100).toInt()}%',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    progressColor: AppTheme.accent,
+                    backgroundColor: AppTheme.divider,
+                    circularStrokeCap: CircularStrokeCap.round,
+                  ),
+                ],
+              ),
+            ),
+            // ── Fixed filter chips ────────────────────────────
+            Container(
+              color: AppTheme.bg,
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
+              child: Row(
+                children: ['All', 'Pending', 'Done'].map((f) {
+                  final sel = _filter == f;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: GestureDetector(
+                      onTap: () => setState(() => _filter = f),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: sel ? AppTheme.textPrimary : AppTheme.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color:
+                                sel ? AppTheme.textPrimary : AppTheme.divider,
+                          ),
+                        ),
+                        child: Text(
+                          f,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: sel ? Colors.white : AppTheme.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+            // ── Scrollable task list ──────────────────────────
+            Expanded(
+              child: _filtered.isEmpty
+                  ? Center(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            DateFormat('EEEE').format(now),
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppTheme.textSecondary,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: 0.5,
+                          Container(
+                            width: 72,
+                            height: 72,
+                            decoration: BoxDecoration(
+                              color: AppTheme.accent.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: HugeIcon(
+                              icon: HugeIcons.strokeRoundedCheckmarkCircle02,
+                              size: 32,
+                              color: AppTheme.accent,
                             ),
                           ),
-                          Text(
-                            DateFormat('MMMM d').format(now),
-                            style: const TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.w700,
+                          const SizedBox(height: 16),
+                          const Text(
+                            'All clear!',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
                               color: AppTheme.textPrimary,
-                              letterSpacing: -0.8,
-                              height: 1.1,
                             ),
                           ),
                           const SizedBox(height: 4),
-                          Text(
-                            total == 0
-                                ? 'No tasks today'
-                                : '$done of $total tasks completed',
-                            style: const TextStyle(
-                              fontSize: 13,
+                          const Text(
+                            'Tap + to add a task',
+                            style: TextStyle(
+                              fontSize: 14,
                               color: AppTheme.textSecondary,
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    CircularPercentIndicator(
-                      radius: 36,
-                      lineWidth: 5,
-                      percent: percent,
-                      center: Text(
-                        '${(percent * 100).toInt()}%',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.textPrimary,
-                        ),
-                      ),
-                      progressColor: AppTheme.accent,
-                      backgroundColor: AppTheme.divider,
-                      circularStrokeCap: CircularStrokeCap.round,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            // Filter chips
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-                child: Row(
-                  children: ['All', 'Pending', 'Done'].map((f) {
-                    final sel = _filter == f;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: GestureDetector(
-                        onTap: () => setState(() => _filter = f),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 7),
-                          decoration: BoxDecoration(
-                            color:
-                                sel ? AppTheme.textPrimary : AppTheme.surface,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color:
-                                  sel ? AppTheme.textPrimary : AppTheme.divider,
-                            ),
-                          ),
-                          child: Text(
-                            f,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                              color:
-                                  sel ? Colors.white : AppTheme.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ),
-            // Task list
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 100),
-              sliver: _filtered.isEmpty
-                  ? SliverToBoxAdapter(
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 60),
-                          child: Column(
-                            children: [
-                              Container(
-                                width: 72,
-                                height: 72,
-                                decoration: BoxDecoration(
-                                  color: AppTheme.accent.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: HugeIcon(
-                                  icon:
-                                      HugeIcons.strokeRoundedCheckmarkCircle02,
-                                  size: 32,
-                                  color: AppTheme.accent,
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              const Text(
-                                'All clear!',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppTheme.textPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              const Text(
-                                'Tap + to add a task',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: AppTheme.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
                     )
-                  : SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (ctx, i) {
-                          final task = _filtered[i];
-                          return TaskCard(
-                            task: task,
-                            onToggle: () => _toggleTask(task),
-                            onDelete: () => _deleteTask(task),
-                            onTap: () => _openAddTask(task: task),
-                          );
-                        },
-                        childCount: _filtered.length,
-                      ),
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(24, 4, 24, 100),
+                      itemCount: _filtered.length,
+                      itemBuilder: (ctx, i) {
+                        final task = _filtered[i];
+                        return TaskCard(
+                          task: task,
+                          onToggle: () => _toggleTask(task),
+                          onDelete: () => _deleteTask(task),
+                          onTap: () => _openAddTask(task: task),
+                        );
+                      },
                     ),
             ),
           ],
@@ -281,10 +272,12 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: AppTheme.accent,
         foregroundColor: Colors.white,
         elevation: 2,
-        icon: HugeIcon(
-          icon: HugeIcons.strokeRoundedAdd01,
-          size: 20,
-          color: Colors.white,
+        icon: RepaintBoundary(
+          child: HugeIcon(
+            icon: HugeIcons.strokeRoundedAdd01,
+            size: 20,
+            color: Colors.white,
+          ),
         ),
         label: const Text(
           'Add Task',

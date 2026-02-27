@@ -34,21 +34,19 @@ class AppTheme {
           onPrimary: Colors.white,
           onSurface: textPrimary,
         ),
-        fontFamily: 'Georgia',
         appBarTheme: const AppBarTheme(
           backgroundColor: bg,
           elevation: 0,
           scrolledUnderElevation: 0,
           foregroundColor: textPrimary,
           titleTextStyle: TextStyle(
-            fontFamily: 'Georgia',
             fontSize: 20,
             fontWeight: FontWeight.w600,
             color: textPrimary,
             letterSpacing: -0.3,
           ),
         ),
-        cardTheme: CardTheme(
+        cardTheme: CardThemeData(
           color: surface,
           elevation: 0,
           shape: RoundedRectangleBorder(
@@ -84,7 +82,6 @@ class AppTheme {
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             textStyle: const TextStyle(
-              fontFamily: 'Georgia',
               fontWeight: FontWeight.w600,
               fontSize: 15,
             ),
